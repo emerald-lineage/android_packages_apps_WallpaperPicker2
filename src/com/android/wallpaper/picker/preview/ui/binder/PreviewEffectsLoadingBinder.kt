@@ -15,24 +15,14 @@
  */
 package com.android.wallpaper.picker.preview.ui.binder
 
-import android.content.Context
-import android.content.res.Configuration
 import android.view.View
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
-import com.android.systemui.monet.ColorScheme
-import com.android.wallpaper.picker.customization.animation.view.LoadingAnimation
-import com.android.wallpaper.picker.preview.data.repository.ImageEffectsRepository.EffectStatus.EFFECT_APPLIED
-import com.android.wallpaper.picker.preview.data.repository.ImageEffectsRepository.EffectStatus.EFFECT_APPLY_FAILED
-import com.android.wallpaper.picker.preview.data.repository.ImageEffectsRepository.EffectStatus.EFFECT_APPLY_IN_PROGRESS
-import com.android.wallpaper.picker.preview.data.repository.ImageEffectsRepository.EffectStatus.EFFECT_DOWNLOAD_FAILED
-import com.android.wallpaper.picker.preview.data.repository.ImageEffectsRepository.EffectStatus.EFFECT_READY
 import com.android.wallpaper.picker.preview.ui.viewmodel.WallpaperPreviewViewModel
-import com.android.wallpaper.util.ResourceUtils
-import kotlinx.coroutines.launch
 
+// emerald: the static wallpaper preview loading animation (CompositeLoadingShader +
+// TurbulenceNoiseShader + SparkleShader chain with up to 220 px blur RenderEffect on the
+// full-res view) costs 0.5-0.9 s per frame on Mali-G57 MC2, freezing the preview for ~1 s.
+// Disabled: bind() keeps the API for callers but does not attach any RenderEffect.
 object PreviewEffectsLoadingBinder {
     interface Binding {
         fun destroy()
@@ -42,52 +32,8 @@ object PreviewEffectsLoadingBinder {
         view: View,
         viewModel: WallpaperPreviewViewModel,
         viewLifecycleOwner: LifecycleOwner,
-    ): Binding {
-        var loadingAnimation: LoadingAnimation? = null
-        val job =
-            viewLifecycleOwner.lifecycleScope.launch {
-                viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.CREATED) {
-                    loadingAnimation = getLoadingAnimation(view)
-                    viewModel.imageEffectsModel.collect { model ->
-                        if (model.status == EFFECT_APPLY_IN_PROGRESS) {
-                            loadingAnimation?.playLoadingAnimation(seed = null)
-                        } else if (
-                            model.status == EFFECT_APPLIED ||
-                                model.status == EFFECT_READY ||
-                                model.status == EFFECT_DOWNLOAD_FAILED ||
-                                model.status == EFFECT_APPLY_FAILED
-                        ) {
-                            // Play reveal animation whether applying the effect succeeded or
-                            // failed.
-                            loadingAnimation?.playRevealAnimation()
-                        }
-                    }
-                }
-                loadingAnimation?.cancel()
-                loadingAnimation = null
-            }
-        return object : Binding {
-            override fun destroy() {
-                job.cancel()
-                loadingAnimation?.cancel()
-                loadingAnimation = null
-            }
+    ): Binding =
+        object : Binding {
+            override fun destroy() {}
         }
-    }
-
-    private fun getLoadingAnimation(view: View): LoadingAnimation {
-        val context: Context = view.context
-        val loadingAnimation =
-            LoadingAnimation(
-                revealOverlay = view,
-                revealType = LoadingAnimation.RevealType.FADE,
-                timeOutDuration = null
-            )
-        val colorAccent = ResourceUtils.getColorAttr(context, android.R.attr.colorAccent)
-        val isDarkTheme =
-            (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-                Configuration.UI_MODE_NIGHT_YES
-        loadingAnimation.updateColor(ColorScheme(colorAccent, isDarkTheme))
-        return loadingAnimation
-    }
 }

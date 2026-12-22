@@ -92,6 +92,7 @@
     </style>
 
     <style name="WallpaperTheme.Preview" parent="@android:style/Theme.DeviceDefault.Settings">
+        <item name="android:windowAnimationStyle">@style/WallpaperPreviewAnimation</item>
         <item name="android:colorPrimary">@color/material_white_100</item>
         <item name="colorPrimary">@color/material_white_100</item>
         <item name="colorControlActivated">?attr/colorPrimary</item>
@@ -126,6 +127,16 @@
         <item name="android:actionBarItemBackground">
             ?android:attr/selectableItemBackgroundBorderless
         </item>
+    </style>
+
+    <!-- B116: activity-переход с activity_open_enter/exit несёт <extend 96dp> → Shell ставит
+         EdgeExtensionEffect (box blur 7×7 на слой) и SF форсит CLIENT-композицию: на Mali-G57 MC2
+         кадр 55-64 мс вместо 3-4. Для превью обоев — обычный fade без <extend>. -->
+    <style name="WallpaperPreviewAnimation" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/wallpaper_preview_fade_in</item>
+        <item name="android:activityOpenExitAnimation">@anim/wallpaper_preview_fade_out</item>
+        <item name="android:activityCloseEnterAnimation">@anim/wallpaper_preview_fade_in</item>
+        <item name="android:activityCloseExitAnimation">@anim/wallpaper_preview_fade_out</item>
     </style>
 
     <!-- Dialog themes -->

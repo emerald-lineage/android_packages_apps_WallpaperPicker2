@@ -17,6 +17,10 @@
 
     <!-- Main theme -->
     <style name="WallpaperTheme" parent="@style/Theme.AppCompat.Light.NoActionBar">
+        <!-- B116: BasePreviewActivity.onCreate зовёт setTheme(WallpaperTheme) и перекрывает
+             манифестный WallpaperTheme.Preview; анимация перехода задаётся здесь, иначе
+             снова берётся платформенная activity_open_enter/exit с <extend 96dp>. -->
+        <item name="android:windowAnimationStyle">@style/WallpaperPreviewAnimation</item>
         <item name="colorPrimary">?android:colorPrimary</item>
         <item name="colorControlActivated">?attr/colorPrimary</item>
         <item name="colorControlNormal">@color/accent_color</item>
